@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>FWO - 3D Experience</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Arial Black', sans-serif;
+            background-color: black;
+        }
+        /* Единственная надпись на сайте */
+        #logo {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(255, 255, 255, 0.9);
+            font-size: clamp(4rem, 15vw, 12rem);
+            letter-spacing: 20px;
+            text-shadow: 0 0 20px rgba(0, 255, 255, 0.7), 0 0 40px rgba(255, 0, 255, 0.5), 0 0 80px rgba(0, 0, 255, 0.5);
+            z-index: 10;
+            pointer-events: none; /* Чтобы не мешало кликать сквозь надпись (если вдруг) */
+            animation: glowPulse 3s infinite alternate;
+            white-space: nowrap;
+        }
+
+        @keyframes glowPulse {
+            0% { opacity: 0.8; text-shadow: 0 0 30px cyan, 0 0 60px magenta; }
+            100% { opacity: 1; text-shadow: 0 0 50px blue, 0 0 90px cyan, 0 0 120px white; }
+        }
+
+        /* Небольшой футер, чтобы было видно, что это FWO (но он почти незаметен) */
+        .info {
+            position: absolute;
+            bottom: 10px;
+            right: 20px;
+            color: rgba(255,255,255,0.2);
+            font-size: 12px;
+            z-index: 10;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="logo">FWO</div>
+    <div class="info">FWO // 3D</div>
+
+    <!-- Подключаем Three.js и дополнительные модули -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+        
+        // --- Инициализация ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x050510); // Темно-синий фон
+        
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(5, 2, 8);
+        camera.lookAt(0, 0, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.toneMapping = THREE.ReinhardToneMapping;
+        renderer.toneMappingExposure = 1.2;
+        document.body.appendChild(renderer.domElement);
+
+        // --- Эффекты свечения (Bloom) ---
+        const renderScene = new RenderPass(scene, camera);
+        const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.5, 0.4, 0.85);
+        bloomPass.threshold = 0.1;
+        bloomPass.strength = 1.2;
+        bloomPass.radius = 0.5;
+        
+        const composer = new EffectComposer(renderer);
+        composer.addPass(renderScene);
+        composer.addPass(bloomPass);
+
+        // --- Контролы для интерактива (можно закомментировать, если не нужно, чтобы крутилось само) ---
+        // const controls = new OrbitControls(camera, renderer.domElement);
+        // controls.enableDamping = true;
+        // controls.autoRotate = true;
+        // controls.autoRotateSpeed = 1.0;
+        // controls.enableZoom = true;
+        // controls.enablePan = false;
+
+        // --- Свет ---
+        // Мягкий ambient свет
+        const ambientLight = new THREE.AmbientLight(0x404060);
+        scene.add(ambientLight);
+
+        // Основной направленный свет
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+        dirLight.position.set(1, 2, 1);
+        scene.add(dirLight);
+
+        // Цветные точечные источники для магии
+        const light1 = new THREE.PointLight(0xff00ff, 1, 10);
+        light1.position.set(2, 1, 2);
+        scene.add(light1);
+
+        const light2 = new THREE.PointLight(0x00ffff, 1, 10);
+        light2.position.set(-2, -1, -2);
+        scene.add(light2);
+
+        const light3 = new THREE.PointLight(0xffff00, 0.8, 15);
+        light3.position.set(0, 3, 0);
+        scene.add(light3);
+
+        // --- Вспомогательные элементы (для красоты, можно убрать) ---
+        // Сетка на полу (прозрачная)
+        const gridHelper = new THREE.GridHelper(20, 30, 0x00ffff, 0x3366ff);
+        gridHelper.position.y = -1;
+        scene.add(gridHelper);
+
+        // --- ОСНОВНЫЕ 3D ОБЪЕКТЫ - МНОГО И КРАСИВО ---
+
+        // 1. Гигантский тор (центральный элемент)
+        const torusGeo = new THREE.TorusGeometry(1.5, 0.3, 64, 128);
+        const torusMat = new THREE.MeshStandardMaterial({ 
+            color: 0xff3366, 
+            emissive: 0x440011,
+            roughness: 0.2, 
+            metalness: 0.8,
+            wireframe: false
+        });
+        const torus = new THREE.Mesh(torusGeo, torusMat);
+        torus.rotation.x = Math.PI / 2;
+        torus.rotation.y = 0.3;
+        scene.add(torus);
+
+        // 2. Внутренний тор (поменьше, вращается в другую сторону)
+        const torus2Geo = new THREE.TorusGeometry(0.9, 0.15, 32, 96);
+        const torus2Mat = new THREE.MeshStandardMaterial({ 
+            color: 0x33ccff, 
+            emissive: 0x003366,
+            roughness: 0.3, 
+            metalness: 0.6,
+            wireframe: false
+        });
+        const torus2 = new THREE.Mesh(torus2Geo, torus2Mat);
+        torus2.rotation.x = Math.PI / 2;
+        torus2.rotation.z = 0.5;
+        scene.add(torus2);
+
+        // 3. Куб с рваными гранями (икосаэдр) - парящий
+        const icoGeo = new THREE.IcosahedronGeometry(0.8, 0); // 0 - без подразделений, просто красивый многогранник
+        const icoMat = new THREE.MeshStandardMaterial({ 
+            color: 0xffaa00, 
+            emissive: 0x442200,
+            roughness: 0.4, 
+            metalness: 0.3,
+            wireframe: true // Каркасный режим для стиля
+        });
+        const ico = new THREE.Mesh(icoGeo, icoMat);
+        ico.position.set(2, 1, 1.5);
+        scene.add(ico);
+
+        // 4. Маленькая сфера с шипами (икосаэдр с подразделениями)
+        const sphereGeo = new THREE.IcosahedronGeometry(0.5, 2);
+        const sphereMat = new THREE.MeshStandardMaterial({ 
+            color: 0x00ffaa, 
+            emissive: 0x004433,
+            roughness: 0.2, 
+            metalness: 0.9,
+            flatShading: false
+        });
+        const sphere = new THREE.Mesh(sphereGeo, sphereMat);
+        sphere.position.set(-2, 0.5, -1);
+        scene.add(sphere);
+
+        // 5. Торус-узел (сложная геометрия)
+        const knotGeo = new THREE.TorusKnotGeometry(0.7, 0.2, 128, 16, 3, 4);
+        const knotMat = new THREE.MeshStandardMaterial({ 
+            color: 0xaa44ff, 
+            emissive: 0x220044,
+            roughness: 0.1, 
+            metalness: 0.7
+        });
+        const knot = new THREE.Mesh(knotGeo, knotMat);
+        knot.position.set(2.5, -0.2, -1.8);
+        knot.scale.set(0.9, 0.9, 0.9);
+        scene.add(knot);
+
+        // 6. Группа маленьких парящих шаров (как украшение)
+        const smallSpheres = [];
+        for (let i = 0; i < 12; i++) {
+            const sGeo = new THREE.SphereGeometry(0.15, 16, 16);
+            const sMat = new THREE.MeshStandardMaterial({ color: Math.random() * 0xffffff, emissive: 0x222222 });
+            const sphereSmall = new THREE.Mesh(sGeo, sMat);
+            const angle = (i / 12) * Math.PI * 2;
+            const radius = 2.8;
+            sphereSmall.position.set(Math.cos(angle) * radius, Math.sin(angle * 2) * 0.8, Math.sin(angle) * radius);
+            scene.add(sphereSmall);
+            smallSpheres.push(sphereSmall);
+        }
+
+        // 7. Летающие кубики (россыпь)
+        const cubes = [];
+        for (let i = 0; i < 8; i++) {
+            const cGeo = new THREE.BoxGeometry(0.25, 0.25, 0.25);
+            const cMat = new THREE.MeshStandardMaterial({ color: 0xff9933, emissive: 0x331100 });
+            const cube = new THREE.Mesh(cGeo, cMat);
+            const angle = (i / 8) * Math.PI * 2;
+            cube.position.set(Math.cos(angle) * 1.2, Math.sin(angle * 3) * 1.2, Math.sin(angle) * 1.2);
+            scene.add(cube);
+            cubes.push(cube);
+        }
+
+        // --- ЧАСТИЦЫ (ЗВЕЗДЫ) - ИХ ОЧЕНЬ МНОГО ---
+        const particlesGeometry = new THREE.BufferGeometry();
+        const particlesCount = 4000;
+        const posArray = new Float32Array(particlesCount * 3);
+        const colorArray = new Float32Array(particlesCount * 3);
+
+        for(let i = 0; i < particlesCount * 3; i += 3) {
+            // Сфера распределения
+            const radius = 12 + Math.random() * 5; // Облако на разном расстоянии
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos((Math.random() * 2) - 1);
+            
+            posArray[i] = Math.sin(phi) * Math.cos(theta) * radius;
+            posArray[i+1] = Math.sin(phi) * Math.sin(theta) * radius * 0.6; // Сплюснутость по Y
+            posArray[i+2] = Math.cos(phi) * radius;
+
+            // Цвета
+            colorArray[i] = Math.random() * 0.5 + 0.5; // R
+            colorArray[i+1] = Math.random() * 0.3 + 0.7; // G/B больше для холодных
+            colorArray[i+2] = Math.random() * 0.8 + 0.2; // B
+        }
+
+        particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+        particlesGeometry.setAttribute('color', new THREE.BufferAttribute(colorArray, 3));
+
+        const particlesMaterial = new THREE.PointsMaterial({
+            size: 0.1,
+            vertexColors: true,
+            blending: THREE.AdditiveBlending,
+            transparent: true,
+            opacity: 0.8,
+            sizeAttenuation: true
+        });
+
+        const particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
+        scene.add(particlesMesh);
+
+        // --- ДОПОЛНИТЕЛЬНЫЕ ЛИНИИ (для графики) ---
+        // Создаем случайные линии в пространстве
+        const lineCount = 30;
+        for (let j = 0; j < lineCount; j++) {
+            const points = [];
+            const startAngle = Math.random() * Math.PI * 2;
+            for (let i = 0; i <= 20; i++) {
+                const t = i / 20;
+                const angle = startAngle + t * Math.PI * 0.5;
+                const radius = 2.5 + Math.sin(t * Math.PI * 4) * 1.5;
+                const x = Math.cos(angle) * radius;
+                const y = Math.sin(angle * 2) * 1.5;
+                const z = Math.sin(angle) * radius;
+                points.push(new THREE.Vector3(x, y, z));
+            }
+            const lineGeo = new THREE.BufferGeometry().setFromPoints(points);
+            const lineMat = new THREE.LineBasicMaterial({ color: Math.random() * 0xffffff, opacity: 0.15, transparent: true });
+            const line = new THREE.Line(lineGeo, lineMat);
+            scene.add(line);
+        }
+
+        // --- Анимация ---
+        let clock = new THREE.Clock();
+
+        function animate() {
+            const delta = clock.getDelta();
+            const time = Date.now() * 0.001; // seconds
+
+            // Вращаем центральные торы
+            torus.rotation.y += 0.002;
+            torus.rotation.z += 0.001;
+            
+            torus2.rotation.y -= 0.003;
+            torus2.rotation.x += 0.002;
+
+            // Вращаем отдельные объекты
+            ico.rotation.x += 0.01;
+            ico.rotation.y += 0.007;
+            
+            sphere.rotation.y += 0.008;
+            sphere.rotation.x += 0.005;
+            
+            knot.rotation.y += 0.01;
+            knot.rotation.z += 0.005;
+
+            // Двигаем маленькие шарики
+            smallSpheres.forEach((sph, index) => {
+                sph.position.y += Math.sin(time * 2 + index) * 0.002;
+            });
+
+            // Вращаем кубики
+            cubes.forEach((cube, i) => {
+                cube.rotation.x += 0.02;
+                cube.rotation.y += 0.03;
+            });
+
+            // Вращаем облако частиц для динамики
+            particlesMesh.rotation.y += 0.0001;
+            particlesMesh.rotation.x += 0.00005;
+
+            // Двигаем свет, чтобы создавать переливы
+            light1.position.x = Math.sin(time * 0.7) * 3;
+            light1.position.z = Math.cos(time * 0.5) * 3;
+            light2.position.x = Math.sin(time * 0.3) * 4;
+            light2.position.z = Math.cos(time * 0.8) * 4;
+            light3.position.y = 3 + Math.sin(time * 0.6) * 2;
+
+            // Автоматическое вращение камеры (комментируем, если используем OrbitControls с autoRotate)
+            // camera.position.x = Math.sin(time * 0.1) * 8;
+            // camera.position.z = Math.cos(time * 0.1) * 8;
+            // camera.lookAt(0, 0, 0);
+
+            // Если используем OrbitControls
+            // controls.update();
+
+            // Рендер через композер для эффекта свечения
+            composer.render();
+            
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+
+        // --- Обработка изменения размера окна ---
+        window.addEventListener('resize', onWindowResize, false);
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            composer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // Добавим немного случайных молний или шаровых молний (эффект)
+        // Это уже сделано через точечные света.
+    </script>
+</body>
+</html>
